@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linux-desktop-widgets"
+version = "0.1.0"
+description = "Liquid Glass desktop widgets & studio for Linux (AI quota & battery, clock/calendar, system monitor, Pomodoro)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = ["PyQt6>=6.5"]
+
+[project.scripts]
+linux-desktop-widgets = "desktop_widgets.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["desktop_widgets*"]

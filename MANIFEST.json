@@ -1,0 +1,25 @@
+{
+  "version": "0.1.0",
+  "files": {
+    "assets/icon.svg": "6e311d90afa3ad10d9e6559bc75f0111f39bafd5185b9990964752fa32734cfd",
+    "desktop_widgets/__init__.py": "1de20d5f135b040d950ec1dd97582037e6ff8ea58034a8398077ad2fe182f7ac",
+    "desktop_widgets/__main__.py": "1a211fed3f71420208f1d47ee7605572b2c4ba2668854216f410bb43c0a562a6",
+    "desktop_widgets/antigravity_quota.py": "3dcc8d3d83e5dbb20b521f88933496d226278f86d7e6eb7c6e0d8b64691dc965",
+    "desktop_widgets/appearance.py": "1cb8a83a1000f80caad19f0b04469a07fadc67e6d8664af697e802131cf66e03",
+    "desktop_widgets/cards.py": "d484ac88d625c5d852b8e9f0829c8b52fc53233403f6f38683fa93e7fffab551",
+    "desktop_widgets/config.py": "9e1b13abcb698dd809b3343b59e3cc5d33892336c5a427646faad3e1b4bc4761",
+    "desktop_widgets/desktop_backdrop.py": "5f3470077afa761c3d8d53309bf4f1479d76cfedcb9eb73759993aa2e5bf0fb5",
+    "desktop_widgets/desktop_window.py": "e4d11f6fd4032d5c579384d4aa81178e827eb0b67c5464e835acbc794f802d44",
+    "desktop_widgets/feed.py": "1c9f98273273e6a8c9d84c17465fe524798586daa8e93e46cdc5dabebb3ddbf2",
+    "desktop_widgets/glass.py": "ac28d55ed0250c28cd068c7cfc2873bf68020f77a7b7db6099829a6ac2bf4cab",
+    "desktop_widgets/glass_console.py": "7e0fe961cd7415b70cea897d57ef715d0d7b107e8defe891b2534c31f9f13af6",
+    "desktop_widgets/glass_motion.py": "7734262d49b7d8da08b7363a430ec650ab208a83d859b7766e43c3aef90d3fa1",
+    "desktop_widgets/glass_settings.py": "da988700597c28a1e9eebc5abceb5fa5c7b96045971d5e02ef95c65022debe49",
+    "desktop_widgets/paths.py": "a29e550dd5783b0b5da991ba8647f763c93d6514d8f10bdb64b66f065db1376d",
+    "desktop_widgets/ring_card.py": "f791b55bfd78dc1f359a1e421fa58e0a13a32a9e2c0e0e21ad9e06406ab6834a",
+    "desktop_widgets/sources.py": "b3706bdb239678e0dc20dd1daf399fc68bbfef338ac54daf008f3f61a10bd194",
+    "desktop_widgets/studio.py": "00694e3998ba3606c5f00ee26d7365009e759276e89f448b8f71eb7359fe2dc0",
+    "desktop_widgets/window_activation.py": "73a4fa2eaef39e1ce9f3a67470741833b2704532d365331ac0e54d319271b1bf",
+    "desktop_widgets/x11_layer.py": "4825fab70296d7ebd39729dc8055a42568e1654aa3cc157306a979870a74a725"
+  }
+}
