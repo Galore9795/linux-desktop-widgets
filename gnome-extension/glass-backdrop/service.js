@@ -88,7 +88,7 @@ export class MenuBackdrop {
                                          : new GLib.Variant('(s)', [value]));
         };
         this._pending.add(request);
-        request.timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 700, () => {
+        request.timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, live ? 2000 : 700, () => {
             request.timeout = 0;
             request.finish('');
             return GLib.SOURCE_REMOVE;

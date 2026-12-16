@@ -15,7 +15,7 @@ def set_live_blur(owner, window_token, area, radius, ready, popup_parent=None, p
     message = QDBusMessage.createMethodCall(
         'org.gnome.Shell', LIVE_PATH, INTERFACE, 'SetLiveBlur')
     message.setArguments([window_token, popup_parent or '', popup_depth, json.dumps(layout)])
-    watcher = QDBusPendingCallWatcher(QDBusConnection.sessionBus().asyncCall(message, 720), owner)
+    watcher = QDBusPendingCallWatcher(QDBusConnection.sessionBus().asyncCall(message, 2500), owner)
 
     def finished(call):
         reply = QDBusPendingReply(call).reply()

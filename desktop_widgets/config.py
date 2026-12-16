@@ -476,7 +476,10 @@ class WidgetSettings(QObject):
     def update_widget(self, widget_id: str, **values):
         # Merge with the current file so a drag and a studio edit can coexist.
         with file_lock(self.path.with_suffix('.lock')):
-            current = read_config(self.path)
+            if self.path.exists() and not isinstance(core.read_json(self.path), dict):
+                current = self.value
+            else:
+                current = read_config(self.path)
             updated = current.with_widget(widget_id, **values)
             if current != updated:
                 write_config(updated, self.path)

@@ -280,6 +280,43 @@ class RenderingTests(WidgetTest):
         window._change_selected(position=None)
         self.assertIsNone(self.settings.value.position)
 
+    def test_transient_monitor_shift_preserves_saved_position_and_locked_state(self):
+        self.settings.change(position=(16, 243), locked=True)
+        window = self.desktop.DesktopWindow(self.settings, demo=True, screenshot=False)
+        self.addCleanup(window.shutdown)
+        areas = [(2560, 28, 2560, 1412)]
+        with patch.object(window.appearance, 'start'), \
+                patch.object(self.desktop, 'set_live_blur'), \
+                patch.object(window, '_workareas', side_effect=lambda: list(areas)):
+            window.sync_config()
+            # Clamped temporarily to shifted monitor, but saved config stays untouched.
+            self.assertEqual((window.x(), window.y()), (2560, 243))
+            self.assertEqual(self.settings.value.position, (16, 243))
+            self.assertTrue(self.settings.value.locked)
+            # Once DP-0 settles back to origin, window returns to its saved left position.
+            areas[:] = [(0, 28, 2560, 1412)]
+            window._apply_screen_change()
+            self.assertEqual((window.x(), window.y()), (16, 243))
+            self.assertEqual(self.settings.value.position, (16, 243))
+            self.assertTrue(self.settings.value.locked)
+
+    def test_live_blur_retries_after_initial_boot_failure(self):
+        window = self.desktop.DesktopWindow(self.settings, demo=True, screenshot=False)
+        self.addCleanup(window.shutdown)
+        outcomes = iter([False, True])
+
+        def fake_blur(_owner, _token, _bounds, _radius, ready):
+            ready(next(outcomes))
+
+        with patch.object(window.appearance, 'start'), \
+                patch.object(self.desktop, 'BLUR_RETRY_MS', (15, 30)), \
+                patch.object(self.desktop, 'set_live_blur', side_effect=fake_blur) as call_blur:
+            window.sync_config()
+            window._request_blur()
+            self.assertFalse(window.live_blur)
+            self.assertTrue(self._wait(lambda: window.live_blur))
+            self.assertEqual(call_blur.call_count, 2)
+
     def _wait(self, predicate):
         for _ in range(60):
             if predicate():

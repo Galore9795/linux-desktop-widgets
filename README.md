@@ -32,12 +32,12 @@
 
 ### 方式一：从 GitHub Releases 安装（推荐）
 
-从 [GitHub Releases](https://github.com/Galore9795/linux-desktop-widgets/releases) 下载 `linux-desktop-widgets-v0.1.0-linux.tar.gz` 与对应的 `.sha256` 校验文件：
+从 [GitHub Releases](https://github.com/Galore9795/linux-desktop-widgets/releases) 下载 `linux-desktop-widgets-v0.1.1-linux.tar.gz` 与对应的 `.sha256` 校验文件：
 
 ```bash
-sha256sum -c linux-desktop-widgets-v0.1.0-linux.tar.gz.sha256
-tar -xzf linux-desktop-widgets-v0.1.0-linux.tar.gz
-cd linux-desktop-widgets-v0.1.0
+sha256sum -c linux-desktop-widgets-v0.1.1-linux.tar.gz.sha256
+tar -xzf linux-desktop-widgets-v0.1.1-linux.tar.gz
+cd linux-desktop-widgets-v0.1.1
 bash install.sh
 ```
 

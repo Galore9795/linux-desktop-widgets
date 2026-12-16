@@ -136,3 +136,13 @@ class ConfigTests(WidgetTest):
         # Non-overlapping free placement stays unchanged when snap=False (e.g. startup place())
         free = resolve((540, 94), win_small, siblings, areas, snap=False)
         self.assertEqual(free, (540, 94))
+
+    def test_update_widget_preserves_in_memory_state_when_disk_corrupted(self):
+        settings = self.config.WidgetSettings()
+        settings.change(position=(16, 243), locked=True)
+        settings.path.write_text('{truncated', encoding='utf-8')
+        settings.update_widget('clock', enabled=True)
+        loaded = self.config.read_config()
+        self.assertEqual(loaded.position, (16, 243))
+        self.assertTrue(loaded.locked)
+        self.assertTrue(loaded.clock.enabled)

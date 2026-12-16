@@ -25,6 +25,7 @@ TITLE = '桌面小组件中心'
 STUDIO_ID = 'linux-desktop-widgets-studio'
 ROOT = Path(__file__).resolve().parents[1]
 STACK_OFFSETS = {'quota': 0, 'clock': 400, 'system': 600, 'pomodoro': 800}
+BLUR_RETRY_MS = (400, 1000, 2000, 3500, 5000)
 
 
 def launch_manager(timestamp=0, widget_id=None, socket_name=None):
@@ -65,6 +66,7 @@ class _DesktopWindowMixin:
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setWindowRole('linreburn-glass-menu')
         self.setWindowTitle(f'linreburn-glass-{uuid.uuid4().hex}')
         self.settings = settings
         self.theme = theme
@@ -74,11 +76,16 @@ class _DesktopWindowMixin:
         self._pressed_hit = None
         self.applied_layer = None
         self.blur_request = 0
+        self._blur_retries = 0
         self.x11 = X11Layer(self) if not screenshot and QApplication.platformName() == 'xcb' else None
         self.blur_timer = QTimer(self)
         self.blur_timer.setSingleShot(True)
         self.blur_timer.setInterval(80)
         self.blur_timer.timeout.connect(self._request_blur)
+        self._screen_timer = QTimer(self)
+        self._screen_timer.setSingleShot(True)
+        self._screen_timer.setInterval(200)
+        self._screen_timer.timeout.connect(self._apply_screen_change)
         self.appearance = AppearanceMonitor(self)
         self.appearance.changed.connect(self.refresh_appearance)
         self.settings.changed.connect(self.sync_config)
@@ -99,14 +106,24 @@ class _DesktopWindowMixin:
             self._screen_changed()
 
     def _screen_changed(self, *_):
+        if self.drag_offset is None and not self.screenshot:
+            self._screen_timer.start()
+
+    def _apply_screen_change(self):
         if self.drag_offset is None:
             self.place()
+            if self.isVisible() and not self.screenshot:
+                self._schedule_blur(reset_retries=True)
+                if self.x11:
+                    QTimer.singleShot(0, self.x11.restack)
+                    QTimer.singleShot(1500, self.x11.restack)
 
     @staticmethod
     def _workareas():
         primary = QApplication.primaryScreen()
         screens = ([primary] + [s for s in QApplication.screens() if s != primary]) if primary else []
-        return [screen.availableGeometry().getRect() for screen in screens]
+        areas = [screen.availableGeometry().getRect() for screen in screens]
+        return [area for area in areas if area[2] >= 100 and area[3] >= 100]
 
     def place(self):
         areas = self._workareas()
@@ -126,8 +143,6 @@ class _DesktopWindowMixin:
             gap=GRID_GAP, snap=False,
         )
         self.move(*target)
-        if position is not None and target != position and not self.screenshot:
-            self._change(position=target)
 
     def _should_show(self, cfg):
         return self.screenshot or cfg.enabled
@@ -157,6 +172,7 @@ class _DesktopWindowMixin:
             self.show()
             if self.x11:
                 QTimer.singleShot(0, self.x11.restack)
+                QTimer.singleShot(1500, self.x11.restack)
 
     def refresh_appearance(self):
         cfg = self._widget_config()
@@ -164,25 +180,34 @@ class _DesktopWindowMixin:
         preferences = desktop_preferences(int(time.monotonic() / 2))
         self.set_appearance(effective_dark(theme, preferences), preferences['contrast'])
 
+    def _schedule_blur(self, delay_ms=80, *, reset_retries=False):
+        if reset_retries:
+            self._blur_retries = 0
+        self.blur_timer.start(delay_ms)
+
     def showEvent(self, event):
         super().showEvent(event)
         if not self.screenshot:
             self.appearance.start()
-            self.blur_timer.start()
+            self._schedule_blur(reset_retries=True)
 
     def hideEvent(self, event):
         super().hideEvent(event)
         self.appearance.stop()
         self.blur_timer.stop()
+        self._screen_timer.stop()
         self.blur_request += 1
+        self._blur_retries = 0
         self.live_blur = False
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if self.isVisible() and not self.screenshot:
-            self.blur_timer.start()
+            self._schedule_blur(reset_retries=True)
 
     def _request_blur(self):
+        if not self.isVisible() or self.screenshot:
+            return
         bounds, radius = self.glass_region()
         self.blur_request += 1
         request = self.blur_request
@@ -190,9 +215,16 @@ class _DesktopWindowMixin:
                       lambda available: self._blur_ready(request, available))
 
     def _blur_ready(self, request, available):
-        if request == self.blur_request:
-            self.live_blur = self.isVisible() and available
-            self.update()
+        if request != self.blur_request:
+            return
+        self.live_blur = self.isVisible() and available
+        self.update()
+        if self.isVisible() and not available and self._blur_retries < len(BLUR_RETRY_MS):
+            delay = BLUR_RETRY_MS[self._blur_retries]
+            self._blur_retries += 1
+            self._schedule_blur(delay)
+        elif available:
+            self._blur_retries = 0
 
     def _change(self, **values):
         try:
@@ -249,6 +281,7 @@ class _DesktopWindowMixin:
         pass
 
     def contextMenuEvent(self, event):
+        self.settings.reload()
         cfg = self._widget_config()
         theme = {'light': 'light', 'dark': 'dark'}.get(self.theme or cfg.theme, 'auto')
         menu = GlassMenu(parent=self, preferences={'menuAppearance': theme})

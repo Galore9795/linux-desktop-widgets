@@ -29,6 +29,7 @@ class InstallerTests(WidgetTest):
         self.assertIn("StartupWMClass=linux-desktop-widgets-studio", desktop.read_text(encoding="utf-8"))
         self.assertIn(installer.DESKTOP_MARKER, desktop.read_text(encoding="utf-8"))
         self.assertIn(f"ExecStart={launcher} --runner", service.read_text(encoding="utf-8"))
+        self.assertIn("After=graphical-session.target", service.read_text(encoding="utf-8"))
 
         manifest = json.loads((installer.SOURCE / "MANIFEST.json").read_text(encoding="utf-8"))
         versions = list((base / "versions").iterdir())

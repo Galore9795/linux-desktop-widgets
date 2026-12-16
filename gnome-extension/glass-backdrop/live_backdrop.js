@@ -63,13 +63,36 @@ export class LiveBackdrop {
                 this.remove(actor);
             return true;
         }
+        const window = actor.meta_window;
+        const frame = window.get_frame_rect();
+        if (frame.width <= 0 || frame.height <= 0)
+            return false;
         if (!entry) {
-            entry = {layers: [], destroyId: actor.connect('destroy', () => this.remove(actor, true))};
+            entry = {
+                layers: [],
+                layout,
+                backend,
+                destroyId: actor.connect('destroy', () => this.remove(actor, true)),
+                allocId: actor.connect('notify::allocation', () => {
+                    if (entry.layout && entry.backend && actor.mapped)
+                        this._layout(actor, entry);
+                }),
+            };
             this._windows.set(actor, entry);
+        } else {
+            entry.layout = layout;
+            entry.backend = backend;
         }
+        return this._layout(actor, entry);
+    }
+
+    _layout(actor, entry) {
+        const {layout, backend} = entry;
         const {engine, DynamicPipeline, compute_scale} = backend;
         const window = actor.meta_window;
         const frame = window.get_frame_rect();
+        if (frame.width <= 0 || frame.height <= 0)
+            return false;
         const buffer = window.get_buffer_rect();
         const scale = compute_scale(window, this._settings);
         const scaleX = frame.width / (layout.width * scale);
@@ -81,7 +104,7 @@ export class LiveBackdrop {
             const corner = radius * Math.min(scaleX, scaleY);
             if (!layer) {
                 const pipeline = new DynamicPipeline(engine._effects_manager, engine._pipelines_manager,
-                    'pipeline_default_light', {corner_radius: corner});
+                    'pipeline_default', {corner_radius: corner});
                 const [surface, manager] = pipeline.create_background_with_effect(actor, 'linreburn-live-backdrop');
                 layer = {pipeline, surface, manager, corner};
                 entry.layers.push(layer);
@@ -93,6 +116,9 @@ export class LiveBackdrop {
                 (frame.y - buffer.y) / scale + y * scaleY);
             layer.surface.set_size(width * scaleX, height * scaleY);
             layer.pipeline.set_opacity_factor(strength / 1000);
+            const blur = layer.pipeline.effects?.find(effect => effect._bms_effect_type === 'dual_kawase_blur');
+            if (blur)
+                blur.brightness = 1;
             layer.surface.visible = strength > 0;
             layer.pipeline.repaint_effect();
         }
@@ -112,8 +138,11 @@ export class LiveBackdrop {
         if (!entry)
             return;
         this._windows.delete(actor);
-        if (!actorDestroying)
+        if (!actorDestroying) {
             actor.disconnect(entry.destroyId);
+            if (entry.allocId)
+                actor.disconnect(entry.allocId);
+        }
         entry.layers.forEach(layer => this._dispose(layer, actorDestroying));
     }
 
